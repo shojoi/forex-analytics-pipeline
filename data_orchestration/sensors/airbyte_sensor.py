@@ -5,11 +5,8 @@ from datetime import datetime
 
 
 # -------------------------------------------------
-# ENV CONFIG for Self-Hosted Airbyte
-# -------------------------------------------------
-#AIRBYTE_REST_API_BASE_URL = os.getenv("AIRBYTE_REST_API_BASE_URL", "http://localhost:8006")
-
 # ENV CONFIG for Airbyte Cloud
+# -------------------------------------------------
 AIRBYTE_REST_API_BASE_URL = os.getenv("AIRBYTE_REST_API_BASE_URL", "https://api.airbyte.com")
 
 AIRBYTE_CONNECTION_ID = os.getenv("AIRBYTE_CONNECTION_ID")
@@ -21,25 +18,18 @@ AIRBYTE_CLIENT_SECRET = os.getenv("AIRBYTE_CLIENT_SECRET")
 # Helper: Get latest Airbyte job for a connection
 # -------------------------------------------------
 def get_latest_job():
-    """Fetch the latest sync job from self-hosted Airbyte"""
+    """Fetch the latest sync job from Airbyte Cloud"""
     
     if not AIRBYTE_CONNECTION_ID:
         raise ValueError("AIRBYTE_CONNECTION_ID must be set")
     
     url = f"{AIRBYTE_REST_API_BASE_URL}/v1/jobs"
 
+    # Airbyte Cloud uses Bearer token authentication
     headers = {
         "accept": "application/json",
-        "Authorization": f"Bearer {AIRBYTE_CLIENT_SECRET}"  # Cloud uses Bearer token
+        "Authorization": f"Bearer {AIRBYTE_CLIENT_SECRET}"
     }
-
-    
-    #headers = {
-    #    "accept": "application/json",
-    #}
-    
-    # For self-hosted Airbyte with abctl, use basic auth
-    #auth = (AIRBYTE_CLIENT_ID, AIRBYTE_CLIENT_SECRET) if AIRBYTE_CLIENT_ID else None
     
     params = {
         "connectionId": AIRBYTE_CONNECTION_ID,
@@ -49,7 +39,6 @@ def get_latest_job():
     
     try:
         response = requests.get(url, headers=headers, params=params, timeout=10)
-        #response = requests.get(url, headers=headers, params=params, auth=auth, timeout=10)
         response.raise_for_status()
         
         data = response.json()
@@ -66,11 +55,11 @@ def get_latest_job():
 @sensor(
     name="airbyte_sync_sensor",
     minimum_interval_seconds=60,
-    description="Monitors self-hosted Airbyte sync completion and triggers downstream dbt pipeline"
+    description="Monitors Airbyte Cloud sync completion and triggers downstream dbt pipeline"
 )
 def airbyte_sync_sensor(context: SensorEvaluationContext):
     """
-    Self-hosted Airbyte sensor:
+    Airbyte Cloud sensor:
     - Checks latest sync job status
     - Triggers downstream assets when sync succeeds
     - Prevents duplicate runs using cursor
@@ -98,14 +87,20 @@ def airbyte_sync_sensor(context: SensorEvaluationContext):
         # Update cursor BEFORE triggering
         context.update_cursor(str(job_id))
         
-        context.log.info(f"✅ Airbyte sync {job_id} completed successfully. Triggering downstream assets.")
+        context.log.info(f"✅ Airbyte sync {job_id} completed successfully. Triggering dbt pipeline.")
         
+        # Trigger dbt and downstream assets (not the extraction or airbyte assets)
         return RunRequest(
             run_key=str(job_id),
+            asset_selection=[
+                "forex_dbt_assets",
+                "data_freshness_tracker"
+            ],
             tags={
                 "airbyte_job_id": str(job_id),
-                "source": "airbyte_self_hosted",
+                "source": "airbyte_cloud",
                 "triggered_at": datetime.now().isoformat(),
+                "trigger_type": "sensor_based"
             },
         )
     
