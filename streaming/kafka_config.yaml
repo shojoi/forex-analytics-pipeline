@@ -1,0 +1,80 @@
+# ═══════════════════════════════════════════════════════════════════
+# Forex Streaming Pipeline Configuration - Flink Architecture
+# ═══════════════════════════════════════════════════════════════════
+# 
+# ARCHITECTURE OVERVIEW:
+# ----------------------
+# 1. Producer (this config) → Publishes to forex-rates-raw
+# 2. Flink SQL (Confluent Cloud) → Processes 7 transformations
+# 3. ClickPipe (Confluent Cloud) → Writes to ClickHouse
+# 4. Preset → Dashboards from ClickHouse
+#
+# FILES THAT USE THIS CONFIG:
+# - forex_producer.py (only reads: currency_beacon, kafka, producer)
+# - Flink SQL queries (references topic names)
+# - ClickPipe connector (references ClickHouse connection)
+#
+# ═══════════════════════════════════════════════════════════════════
+
+# ───────────────────────────────────────────────────────────────────
+# CURRENCY BEACON API CONFIGURATION
+# ───────────────────────────────────────────────────────────────────
+#  Credentials loaded from .env file (CURRENCY_BEACON_API_KEY)
+# Get free key: https://currencybeacon.com/register
+# Recommendation: Change poll_interval_seconds to 300 (5 minutes)
+
+currency_beacon:
+  api_url: "https://api.currencybeacon.com/v1"
+  api_key: "${CURRENCY_BEACON_API_KEY}" 
+  base_currency: "USD"
+  target_currencies:
+    - "AUD"
+    - "CAD"
+    - "INR"
+    - "JPY"
+    - "NZD"
+    - "EUR"
+    - "CHF"
+    - "CNY"
+
+# ───────────────────────────────────────────────────────────────────
+# CONFLUENT CLOUD KAFKA CONFIGURATION
+# ───────────────────────────────────────────────────────────────────
+#  Credentials loaded from .env file (KAFKA_BOOTSTRAP_SERVERS, KAFKA_API_KEY, KAFKA_API_SECRET)
+
+kafka:
+  bootstrap_servers: "${KAFKA_BOOTSTRAP_SERVERS}" 
+  
+  topics:
+    # Producer publishes to this topic (used by forex_producer.py)
+    raw_rates: "forex_rates_raw"
+    
+ 
+  sasl:
+    mechanism: "PLAIN"
+    username: "${KAFKA_API_KEY}"
+    password: "${KAFKA_API_SECRET}"
+
+# ───────────────────────────────────────────────────────────────────
+# PRODUCER SETTINGS (Used by forex_producer.py)
+# ───────────────────────────────────────────────────────────────────
+
+producer:
+  client_id: "forex-producer-flink"
+  poll_interval_seconds: 20  # Testing: 20 seconds for quick iteration
+
+#
+# - ClickHouse connection details (configured via Confluent Cloud UI)
+# ═══════════════════════════════════════════════════════════════════
+
+# ClickHouse connection (used by ClickPipe connector, not by producer)
+# Credentials loaded from .env file (CLICKHOUSE_*)
+# Configure this in Confluent Cloud UI when setting up ClickPipe
+clickhouse:
+  host: "${CLICKHOUSE_HOST}"
+  port: 9440  # ClickHouse Cloud uses 8443 or 9440
+  database: "${CLICKHOUSE_DATABASE}"
+  user: "${CLICKHOUSE_USER}"
+  password: "${CLICKHOUSE_PASSWORD}"  
+  secure: true  # Always true for ClickHouse Cloud
+
