@@ -3,11 +3,22 @@ from dagster import define_asset_job, AssetSelection
 # Complete end-to-end pipeline job
 forex_pipeline_job = define_asset_job(
     name="forex_complete_pipeline",
-    description="Complete Forex pipeline: Airbyte → DBT → Data Freshness Tracker",
+    description="Complete Forex pipeline: Python Extraction → Airbyte → DBT → Data Freshness",
     selection=AssetSelection.all(),
     tags={
         "pipeline": "forex_analytics",
         "type": "end_to_end"
+    }
+)
+
+# Python extraction job (API → PostgreSQL)
+extraction_job = define_asset_job(
+    name="currency_beacon_extraction",
+    description="Extract data from Currency Beacon API to PostgreSQL",
+    selection=AssetSelection.groups("data_ingestion", "data_quality"),
+    tags={
+        "pipeline": "extraction",
+        "type": "ingestion"
     }
 )
 

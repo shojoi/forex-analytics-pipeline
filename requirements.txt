@@ -1,22 +1,48 @@
-# Core Dagster & UI
+# ═══════════════════════════════════════════════════════════════════
+# FOREX ANALYTICS PIPELINE - UNIFIED DEPENDENCIES
+# ═══════════════════════════════════════════════════════════════════
+# This file contains ALL Python dependencies for the complete pipeline:
+# - Batch Pipeline (Dagster orchestration)
+# - Streaming Pipeline (Kafka producer)
+# - Data Integration (Python extractor)
+# - Data Transformation (dbt)
+# ═══════════════════════════════════════════════════════════════════
+
+# ───────────────────────────────────────────────────────────────────
+# DAGSTER CORE & UI
+# ───────────────────────────────────────────────────────────────────
 dagster==1.13.3
 dagster-webserver==1.13.3
 dagster-cloud==1.13.3
 
-# Integrations (Version matched to 0.23.x)
+# ───────────────────────────────────────────────────────────────────
+# DAGSTER INTEGRATIONS
+# ───────────────────────────────────────────────────────────────────
 dagster-airbyte==0.29.3
 dagster-dbt==0.29.3
 dagster-snowflake==0.29.3
 dagster-aws==0.29.3
 
-# dbt & Database
+# ───────────────────────────────────────────────────────────────────
+# DBT & SQL DATABASES
+# ───────────────────────────────────────────────────────────────────
 dbt-core==1.9.1
 dbt-snowflake==1.9.1
-sqlalchemy
-pg8000
+psycopg2-binary>=2.9.9  # PostgreSQL driver (used by extractor)
 
-# Utilities & Data
-requests
-pandas
-loguru
-boto3
+# ───────────────────────────────────────────────────────────────────
+# STREAMING & KAFKA
+# ───────────────────────────────────────────────────────────────────
+confluent-kafka==2.4.0
+pyyaml==6.0.2
+
+# ───────────────────────────────────────────────────────────────────
+# CORE UTILITIES (Directly Used)
+# ───────────────────────────────────────────────────────────────────
+requests==2.32.3         # API calls (Currency Beacon, Airbyte)
+python-dotenv==1.0.0     # Environment variable loading
+
+# ═══════════════════════════════════════════════════════════════════
+# INSTALLATION:
+# pip install -r requirements.txt
+# ═══════════════════════════════════════════════════════════════════
